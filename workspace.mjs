@@ -12,15 +12,23 @@ import { createInterface } from "node:readline";
 import { readFile, writeFile } from "node:fs/promises";
 var tools = [
   ["write", "Write the complete moonshot.html file and check its scripts.", { source: "string" }],
-  ["edit", "Replace one exact, unique string in moonshot.html and recheck it.", { before: "string", after: "string" }],
+  [
+    "edit",
+    "Replace one exact, unique string in moonshot.html and recheck it.",
+    { before: "string", after: "string" }
+  ],
   ["read", "Read moonshot.html.", {}],
   ["check", "Check HTML completeness and parse inline JavaScript without executing it.", {}]
-].map(([name, description, args]) => ({ name, description, inputSchema: {
-  type: "object",
-  properties: Object.fromEntries(Object.entries(args).map(([k, type]) => [k, { type }])),
-  required: Object.keys(args),
-  additionalProperties: false
-} }));
+].map(([name, description, args]) => ({
+  name,
+  description,
+  inputSchema: {
+    type: "object",
+    properties: Object.fromEntries(Object.entries(args).map(([k, type]) => [k, { type }])),
+    required: Object.keys(args),
+    additionalProperties: false
+  }
+}));
 function verifyPage(html) {
   if (!html || html.length > 11e4 || !/<html\b/i.test(html) || !/<\/html>/i.test(html))
     throw Error("Provide a complete HTML document up to 110,000 characters.");
@@ -38,7 +46,15 @@ async function projectServer(file) {
     }
     const { id, method, params } = msg;
     if (id === void 0) continue;
-    if (method === "initialize") send({ id, result: { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "OpenToken project", version: "1.0" } } });
+    if (method === "initialize")
+      send({
+        id,
+        result: {
+          protocolVersion: params.protocolVersion,
+          capabilities: { tools: {} },
+          serverInfo: { name: "OpenToken project", version: "1.0" }
+        }
+      });
     else if (method === "ping") send({ id, result: {} });
     else if (method === "tools/list") send({ id, result: { tools } });
     else if (method === "tools/call") {
@@ -128,11 +144,12 @@ function environment() {
 }
 function subscriptionLogin(cli, provider2, cwd) {
   const claude2 = provider2 === "claude";
-  const status = spawnSync(
-    cli,
-    claude2 ? ["auth", "status", "--json"] : ["login", "status"],
-    { cwd, encoding: "utf8", env: environment(), timeout: 2e4 }
-  );
+  const status = spawnSync(cli, claude2 ? ["auth", "status", "--json"] : ["login", "status"], {
+    cwd,
+    encoding: "utf8",
+    env: environment(),
+    timeout: 2e4
+  });
   if (status.status !== 0) return false;
   if (!claude2) return /logged in (using|with) ChatGPT/i.test(status.stdout + status.stderr);
   try {
@@ -150,27 +167,38 @@ function parseCodex(usage) {
 function cliArgs(provider2, model, executable2, file) {
   const args = [executable2, "project", file];
   const command = process.execPath;
-  if (provider2 === "claude") return [
-    "--print",
-    "--model",
-    model,
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--no-session-persistence",
-    "--restricted",
-    "--disable-slash-commands",
-    "--tools",
-    "",
-    "--strict-mcp-config",
-    "--mcp-config",
-    JSON.stringify({ mcpServers: { project: { command, args } } }),
-    "--permission-mode",
-    "dontAsk",
-    "--allowedTools",
-    "mcp__project__write,mcp__project__edit,mcp__project__check,mcp__project__read"
+  if (provider2 === "claude")
+    return [
+      "--print",
+      "--model",
+      model,
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--no-session-persistence",
+      "--restricted",
+      "--disable-slash-commands",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      JSON.stringify({ mcpServers: { project: { command, args } } }),
+      "--permission-mode",
+      "dontAsk",
+      "--allowedTools",
+      "mcp__project__write,mcp__project__edit,mcp__project__check,mcp__project__read"
+    ];
+  const off = [
+    "shell_tool",
+    "unified_exec",
+    "plugins",
+    "hooks",
+    "apps",
+    "view_image",
+    "image_generation",
+    "multi_agent",
+    "js_repl"
   ];
-  const off = ["shell_tool", "unified_exec", "plugins", "hooks", "apps", "view_image", "image_generation", "multi_agent", "js_repl"];
   return [
     "exec",
     "--ignore-user-config",
@@ -241,10 +269,11 @@ async function build(job, settings, progress) {
     child.stdin.end(prompt);
     timer = setInterval(() => {
       if (Date.now() - lastOk > 25e3 || Date.now() - started > 87e4) stop("interrupted");
-      if (!updating) updating = report().catch(() => {
-      }).finally(() => {
-        updating = null;
-      });
+      if (!updating)
+        updating = report().catch(() => {
+        }).finally(() => {
+          updating = null;
+        });
     }, 1500);
     const started = Date.now();
     const samples = [];
@@ -268,7 +297,8 @@ async function build(job, settings, progress) {
         const sample = claudeUsage(samples.join("\n"));
         if (sample.total) receipt = sample;
       } else {
-        if (event.type === "item.completed" && event.item?.type === "agent_message") answer = event.item.text;
+        if (event.type === "item.completed" && event.item?.type === "agent_message")
+          answer = event.item.text;
         if (event.type === "turn.completed") receipt = parseCodex(event.usage);
         if (event.type === "turn.failed") reason ||= "account";
       }
@@ -321,11 +351,15 @@ async function run(dir) {
     cli = join2(dir, "node_modules", ".bin", provider);
   }
   if (!subscriptionLogin(cli, provider, dir)) {
-    console.log("Sign in directly with " + brand + ". Keep provider codes in this terminal and the provider\u2019s site.");
+    console.log(
+      "Sign in directly with " + brand + ". Keep provider codes in this terminal and the provider\u2019s site."
+    );
     const args = claude ? ["auth", "login"] : ["login", "--device-auth"];
     const result = spawnSync2(cli, args, { cwd: dir, env, stdio: "inherit" });
     if (result.status !== 0 || !subscriptionLogin(cli, provider, dir))
-      throw Error(claude ? "Sign in to Claude Code with a Claude subscription." : "Enable device sign-in in ChatGPT security settings and sign in to Codex.");
+      throw Error(
+        claude ? "Sign in to Claude Code with a Claude subscription." : "Enable device sign-in in ChatGPT security settings and sign in to Codex."
+      );
   }
   let token;
   const request = async (op, data = {}) => {
@@ -346,7 +380,11 @@ async function run(dir) {
   token = pair.token;
   console.log("\n" + brand + " is signed in here.\n");
   console.log("Return to OpenToken \u2192");
-  console.log(site + "/#workspace=" + provider + "." + pair.code + "\n");
+  const back = site + "/#workspace=" + provider + "." + pair.code;
+  console.log(back + "\n");
+  const browser = process.env.BROWSER || "";
+  if (process.env.CODESPACES === "true" && /^\/[\w./-]+\/bin\/helpers\/browser\.sh$/.test(browser))
+    spawnSync2(browser, [back], { cwd: dir, stdio: "ignore", timeout: 5e3 });
   console.log("Use this private link within 10 minutes. It connects your plan for public coding builds.");
   console.log("Never share the link or code. Press Ctrl+C to disconnect.");
   console.log("Alternative OpenToken code: " + pair.code.match(/.{4}/g).join("-") + "\n");
@@ -367,7 +405,8 @@ async function run(dir) {
         reply = await request("next", { wait: active });
         failures = 0;
       } catch (e) {
-        if (e.message === "Disconnected" || ++failures >= 4) throw Error("Workspace disconnected. Reopen it to connect again.");
+        if (e.message === "Disconnected" || ++failures >= 4)
+          throw Error("Workspace disconnected. Reopen it to connect again.");
         await wait(1500);
         continue;
       }
@@ -375,13 +414,23 @@ async function run(dir) {
         await wait(2500);
         continue;
       }
-      if (!active) console.log("Connected. Choose a project and select Invest on OpenToken. Leave this workspace running.");
+      if (!active)
+        console.log(
+          "Connected. Choose a project and select Invest on OpenToken. Leave this workspace running."
+        );
       active = true;
       const job = reply.job;
       if (!job || closing) continue;
-      if (!Number.isSafeInteger(job.budget) || job.budget < 1 || job.budget > 1e7 || !(claude ? /^claude-[a-z0-9.-]+$/ : /^gpt-[5-9][a-z0-9.-]*$/).test(job.model)) throw Error("Unsupported build request.");
-      console.log("Building with " + job.model + " \xB7 " + job.budget.toLocaleString("en-US") + " token target");
-      const result = await build(job, { provider, cli, executable }, (data) => request("progress", { job: job.id, ...data })).catch(() => ({ error: "interrupted" }));
+      if (!Number.isSafeInteger(job.budget) || job.budget < 1 || job.budget > 1e7 || !(claude ? /^claude-[a-z0-9.-]+$/ : /^gpt-[5-9][a-z0-9.-]*$/).test(job.model))
+        throw Error("Unsupported build request.");
+      console.log(
+        "Building with " + job.model + " \xB7 " + job.budget.toLocaleString("en-US") + " token target"
+      );
+      const result = await build(
+        job,
+        { provider, cli, executable },
+        (data) => request("progress", { job: job.id, ...data })
+      ).catch(() => ({ error: "interrupted" }));
       if (!closing) {
         for (let i = 0; i < 3; i++) {
           try {
@@ -393,7 +442,10 @@ async function run(dir) {
           }
         }
       }
-      console.log(result.error ? "Stopped \xB7 " + result.error : "Build finished", result.receipt?.total ? result.receipt.total + " tokens" : "Usage unavailable");
+      console.log(
+        result.error ? "Stopped \xB7 " + result.error : "Build finished",
+        result.receipt?.total ? result.receipt.total + " tokens" : "Usage unavailable"
+      );
     }
   } finally {
     await disconnect();
