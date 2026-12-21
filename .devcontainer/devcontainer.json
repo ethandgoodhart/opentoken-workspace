@@ -1,0 +1,14 @@
+{
+  "name": "OpenToken",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "npm ci --no-audit --no-fund",
+  "waitFor": "postCreateCommand",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "workbench.startupEditor": "readme",
+        "terminal.integrated.enablePersistentSessions": true
+      }
+    }
+  }
+}

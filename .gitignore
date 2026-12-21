@@ -1,0 +1,10 @@
+*
+!.gitignore
+!.devcontainer/
+!.devcontainer/devcontainer.json
+!.vscode/
+!.vscode/tasks.json
+!README.md
+!workspace.mjs
+!package.json
+!package-lock.json
