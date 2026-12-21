@@ -7,9 +7,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node workspace.mjs codex"
+    "start": "node workspace.mjs claude"
   },
   "dependencies": {
-    "@openai/codex": "0.179.0"
+    "@anthropic-ai/claude-code": "2.1.353"
   }
 }
