@@ -2,13 +2,13 @@
 
 Use your own private GitHub Codespace for one of your coding subscriptions.
 
-[Open Codex](https://codespaces.new/ethandgoodhart/opentoken-workspace/tree/codex?quickstart=1) · [Open Claude Code](https://codespaces.new/ethandgoodhart/opentoken-workspace/tree/claude?quickstart=1)
+[Open Codex](https://codespaces.new/ethandgoodhart/opentoken-workspace/tree/opentoken2-codex?quickstart=1) · [Open Claude Code](https://codespaces.new/ethandgoodhart/opentoken-workspace/tree/opentoken2-claude?quickstart=1)
 
 1. Create or resume your Codespace. Allow the startup task when prompted. If the terminal stays closed, choose **Terminal → New Terminal** and run `npm start`.
 2. Sign in directly through the official coding tool. For Codex, you may need to enable device login in ChatGPT security settings. Keep provider login codes between you and the provider.
 3. If the browser doesn’t return automatically, open the private **Return to OpenToken** link in the terminal. Connect only your own workspace. Keep the terminal running while you build.
 
-At [OpenToken](https://moonshot-builds.vercel.app/), pick a project and press **Invest**. Each click starts one public coding build. Usage is reported by the coding tool. A target is checked when usage arrives and can be exceeded, especially when the first report arrives at completion.
+At [OpenToken](https://opentoken2.vercel.app/), pick a project and press **Invest**. Each click starts one public coding build. Usage is reported by the coding tool. A target is checked when usage arrives and can be exceeded, especially when the first report arrives at completion.
 
 ## What runs here
 

@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node workspace.mjs codex"
+    "start": "node workspace.mjs codex https://opentoken2.vercel.app"
   },
   "dependencies": {
     "@openai/codex": "0.179.0"
