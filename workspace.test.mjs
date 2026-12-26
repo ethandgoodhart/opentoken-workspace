@@ -10,31 +10,44 @@ import { spawnSync } from 'node:child_process'
 const mock = `
 import { appendFileSync } from 'node:fs'
 const project={id:"test", model:process.env.MODEL, instructions:"Use the sample", input:JSON.stringify({previous:""}), budget:200}
-let finished=false, claimed=false
+let finished=0, claimed=false
+const modern=process.env.TEST_EDITS==="yes"
 globalThis.fetch=async(url,req)=>{
   if(url!=='https://opentoken2.vercel.app/api/host?mode=workspace')throw Error('unexpected server')
   const body=JSON.parse(req.body)
   appendFileSync(process.env.TEST_LOG,JSON.stringify(body)+'\\n')
-  if(body.op==='start')return Response.json({code:'ABCDABCDABCD',token:'test-only'})
+  if(body.op==='start'){
+    if(body.prototypeVersion!==1||body.once) throw Error('expected a reusable connection')
+    return Response.json({code:'ABCDABCDABCD',token:'test-only',...(modern?{prototypeVersion:1}:{})})
+  }
   if(req.headers.Authorization!=='Bearer test-only')throw Error('missing connection')
   if(body.op==='next'){
-    if(finished){process.emit("SIGINT");return Response.json({paired:true})}
+    if(finished===(modern?3:1)){process.emit("SIGINT");return Response.json({paired:true})}
     if(claimed)throw Error('repeated job')
     claimed=true
-    return Response.json({paired:true,job:project})
+    const job=modern&&finished<2
+      ? {...project,once:true,prototype:true,idea:'tiny-golf',id:(finished?'b':'a').repeat(36)}
+      : project
+    return Response.json({paired:true,job})
   }
-  if(body.op==='finish')finished=true
+  if(body.op==='finish'){claimed=false;finished++}
   return Response.json({})
 }
 `
-for (const name of ['codex', 'claude'])
-  test(name + ' delivers only a result and usage to the test server', () => {
-    const temp = mkdtempSync(join(tmpdir(), 'opentoken-check-'))
-    try {
-      const result = join(temp, 'requests')
-      const boot = join(temp, 'boot.mjs')
-      writeFileSync(boot, mock)
-      const cli = `#!${process.execPath}
+for (const edits of [false, true])
+  for (const name of ['codex', 'claude'])
+    test(
+      name +
+        (edits
+          ? ' runs two reviewed edits and stays connected for a normal job'
+          : ' supports an older server'),
+      () => {
+        const temp = mkdtempSync(join(tmpdir(), 'opentoken-check-'))
+        try {
+          const result = join(temp, 'requests')
+          const boot = join(temp, 'boot.mjs')
+          writeFileSync(boot, mock)
+          const cli = `#!${process.execPath}
 const args=process.argv.slice(2)
 if(args.includes('--version')) process.exit(0)
 const claude=${name === 'claude'}
@@ -57,40 +70,42 @@ process.stdin.on("end",()=>{
  }
 })
 `
-      writeFileSync(join(temp, name), cli, { mode: 0o700 })
-      const script = resolve('workspace.mjs')
-      const run = spawnSync(process.execPath, ['--import', boot, script, name], {
-        cwd: temp,
-        encoding: 'utf8',
-        timeout: 12000,
-        env: {
-          HOME: temp,
-          PATH: temp,
-          TMPDIR: temp,
-          TEST_LOG: result,
-          MODEL: name === 'claude' ? 'claude-test' : 'gpt-5-test',
-          TEST_PRIVATE: 'private',
-          OPENAI_API_KEY: 'fake',
-          ANTHROPIC_API_KEY: 'fake',
-        },
-      })
-      assert.equal(run.status, 0, run.stderr)
-      const log = readFileSync(result, 'utf8')
-      assert.ok(!log.includes('private terminal message'))
-      const events = log
-        .trim()
-        .split('\n')
-        .map((row) => JSON.parse(row))
-      assert.equal(events.filter((e) => e.op === 'start').length, 1)
-      assert.equal(events.filter((e) => e.op === 'finish').length, 1)
-      assert.equal(events.at(-1).op, 'leave')
-      const delivery = events.find((e) => e.op === 'finish')
-      assert.equal(delivery.source, '<html><body>Local result</body></html>')
-      assert.equal(delivery.receipt.final, true)
-      assert.equal(delivery.receipt.total, 67)
-      assert.equal(delivery.receipt.read, name === 'codex' ? 20 : 0)
-      assert.equal(delivery.receipt.input, name === 'codex' ? 30 : 50)
-    } finally {
-      rmSync(temp, { force: true, recursive: true })
-    }
-  })
+          writeFileSync(join(temp, name), cli, { mode: 0o700 })
+          const script = resolve('workspace.mjs')
+          const run = spawnSync(process.execPath, ['--import', boot, script, name], {
+            cwd: temp,
+            encoding: 'utf8',
+            timeout: 12000,
+            env: {
+              HOME: temp,
+              PATH: temp,
+              TMPDIR: temp,
+              TEST_LOG: result,
+              TEST_EDITS: edits ? 'yes' : 'no',
+              MODEL: name === 'claude' ? 'claude-test' : 'gpt-5-test',
+              TEST_PRIVATE: 'private',
+              OPENAI_API_KEY: 'fake',
+              ANTHROPIC_API_KEY: 'fake',
+            },
+          })
+          assert.equal(run.status, 0, run.stderr)
+          const log = readFileSync(result, 'utf8')
+          assert.ok(!log.includes('private terminal message'))
+          const events = log
+            .trim()
+            .split('\n')
+            .map((row) => JSON.parse(row))
+          assert.equal(events.filter((e) => e.op === 'start').length, 1)
+          assert.equal(events.filter((e) => e.op === 'finish').length, edits ? 3 : 1)
+          assert.equal(events.at(-1).op, 'leave')
+          const delivery = events.find((e) => e.op === 'finish')
+          assert.equal(delivery.source, '<html><body>Local result</body></html>')
+          assert.equal(delivery.receipt.final, true)
+          assert.equal(delivery.receipt.total, 67)
+          assert.equal(delivery.receipt.read, name === 'codex' ? 20 : 0)
+          assert.equal(delivery.receipt.input, name === 'codex' ? 30 : 50)
+        } finally {
+          rmSync(temp, { force: true, recursive: true })
+        }
+      },
+    )

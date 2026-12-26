@@ -389,7 +389,8 @@ async function run(dir) {
     if (!res.ok) throw Error("OpenToken is unavailable. Try again.");
     return res.json();
   };
-  const pair = await request("start", once ? { once: true } : {});
+  const pair = await request("start", once ? { once: true } : { prototypeVersion: 1 });
+  const prototypes = !once && pair.prototypeVersion === 1;
   token = pair.token;
   if (once && (pair.once !== true || !/^[0-9A-F]{32}$/.test(pair.code)))
     throw Error("One-run codes are unavailable. Try again later.");
@@ -415,7 +416,7 @@ async function run(dir) {
     if (closing) return;
     closing = true;
     controller.abort();
-    await request("leave", once && cancel ? { cancel: true } : {}).catch(() => {
+    await request("leave", (once || prototypes) && cancel ? { cancel: true } : {}).catch(() => {
     });
   };
   process.once("SIGINT", () => disconnect(true));
@@ -445,10 +446,11 @@ async function run(dir) {
       const job = reply.job;
       if (once && !job) throw Error("Run unavailable. Check the result on OpenToken before trying again.");
       if (!job || closing) continue;
-      if (!!job.once !== once || once && (!/^[\w-]{1,60}$/.test(job.idea) || !/^[a-f0-9-]{36}$/.test(job.id)) || !Number.isSafeInteger(job.budget) || job.budget < 1 || job.budget > 1e7 || !(claude ? /^claude-[a-z0-9.-]+$/ : /^gpt-[5-9][a-z0-9.-]*$/).test(job.model))
+      const single = once || prototypes && job.prototype === true;
+      if (Object.hasOwn(job, "prototype") && !(prototypes && job.prototype === true) || (single ? job.once !== true : !!job.once) || single && (!/^[\w-]{1,60}$/.test(job.idea) || !/^[a-f0-9-]{36}$/.test(job.id)) || !Number.isSafeInteger(job.budget) || job.budget < 1 || job.budget > 1e7 || !(claude ? /^claude-[a-z0-9.-]+$/ : /^gpt-[5-9][a-z0-9.-]*$/).test(job.model))
         throw Error("Unsupported build request.");
       const path = "room/" + job.idea + "/build/" + job.id;
-      if (once) console.log("Watch or stop in your original browser \u2192 " + site + "/#" + path);
+      if (single) console.log("Watch or stop in your original browser \u2192 " + site + "/#" + path);
       console.log(
         "Building with " + job.model + " \xB7 " + job.budget.toLocaleString("en-US") + " token target"
       );
@@ -469,11 +471,12 @@ async function run(dir) {
           }
         }
       }
-      if (once) {
+      if (single) {
         if (ack?.state === "ready") console.log("Public build and receipt \u2192 " + site + "/" + path);
         else console.log(ack?.state === "failed" ? "Build failed. Check the build page." : "Build stopped.");
         console.log(ack?.tokens ? ack.tokens + " tokens reported" : "Usage unavailable");
-        break;
+        if (once) break;
+        continue;
       }
       console.log(
         result.error ? "Stopped \xB7 " + result.error : "Build finished",

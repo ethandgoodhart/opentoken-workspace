@@ -12,6 +12,12 @@ Use your own private GitHub Codespace for one of your coding subscriptions.
 
 Use **Stop** on the build page to end work early. The coding tool reports usage, including input, output and cache activity. A run can exceed the target before the next reading, especially if usage arrives only at completion. Your provider applies its own billing and plan limits.
 
+## Edit a version with a connected terminal
+
+[Pick a version of Tiny Golf](https://opentoken2.vercel.app/compare#golf) and choose **Remix my pick**, or [open the lighthouse version](https://opentoken2.vercel.app/room/tiny-golf/build/starter-bank-gull?edit=1). Choose **Review one measured run**. If you connected with an older copy, stop it and reconnect with the current command or an updated Codespace.
+
+Check the selected source, public request, model and token target. Start one build when ready. You can also ask other players to try both versions. Each new edit needs your approval. The editor uses the public source you picked. Progress stays in the requesting browser. The resulting game, code, name and usage are public.
+
 ## Run a single prototype from your own terminal
 
 If you already use Codex or Claude Code on this computer, sign in to your plan in that app. Use Node.js 20 or newer. Check the connector below. From this checkout, run `node workspace.mjs codex --once` or `node workspace.mjs claude --once`. You can also get the same connector and a command that checks the download on the [project review page](https://opentoken2.vercel.app/#invest/tiny-golf).
