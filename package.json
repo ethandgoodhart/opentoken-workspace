@@ -7,7 +7,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node workspace.mjs claude https://opentoken2.vercel.app"
+    "start": "node workspace.mjs claude",
+    "test": "node --test workspace.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-code": "2.1.353"
