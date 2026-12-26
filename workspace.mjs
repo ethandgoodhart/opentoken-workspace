@@ -327,7 +327,7 @@ async function build(job, settings, progress) {
 
 // workspace/start.js
 var executable = fileURLToPath(import.meta.url);
-var site = process.argv[3] === "https://opentoken2.vercel.app" ? process.argv[3] : "https://moonshot-builds.vercel.app";
+var site = "https://opentoken2.vercel.app";
 var provider = process.argv[2];
 var claude = provider === "claude";
 var brand = claude ? "Claude Code" : "Codex";
